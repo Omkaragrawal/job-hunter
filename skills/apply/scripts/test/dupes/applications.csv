@@ -1,0 +1,11 @@
+date,company,title,url,site,status,folder,notes
+2026-01-10,Acme Software Services,Senior Backend and Integrations Engineer (AB04521),https://jobs.example.com/listing-ab04521-senior-backend-and-integrations-engineer-010126,Board,submitted,,
+2026-01-10,Acme Software Services,AB04490 Investment Full Stack Developer,https://careers.acme.example/detail?id=77Q4490,Careers,skipped,,skip: asks Java
+2026-01-11,Globex,"Fullstack Developer React/Node (Bengaluru hybrid, 5-7 yrs)",https://jobs.example.com/listing-x-900000000001,Board,submitted,,
+2026-01-11,Initech,"Senior Backend Engineer (4-6 yrs; Node/NestJS)",https://social.example.com/jobs/view/5550001111/,Social,submitted,,
+2026-01-12,Hooli,"Software Engineer (Bengaluru hybrid, 5+ yrs)",https://board.example.com/job/software-engineer-hooli-aaa,Board,submitted,,
+2026-01-12,Umbrella Systems,Senior Backend Engineer,https://x.example/umbrella,Board,skipped,,"skip: asks Golang, 7+ yrs"
+2026-01-13,Confidential Company,Node.js Developer,https://x.example/conf1,Board,ready,,
+2026-01-14,Vandelay Tracking Support,Senior Backend Developer,https://jobs.example.com/listing-x-1?src=a,Board,ready,,
+2026-01-10,Spark Co,Backend Engineer - Node.js - Senior,https://board2.example.com/viewjob?jk=ff00aa11,Board2,submitted,,
+2026-01-10,Stark Industries,"Backend Engineer (NestJS, Node.js)",https://search.example.com/srp/results?query=Node.js,Search,submitted,,

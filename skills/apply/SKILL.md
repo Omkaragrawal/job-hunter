@@ -1,6 +1,6 @@
 ---
 name: apply
-description: Find jobs, prepare tailored applications (resume PDF, cover letter, answers), fill them in the browser without waiting on any one job, and submit each only after the user approves it. Use when the user asks to find or apply to jobs ("find jobs", "apply to this job"), to review or approve prepared applications ("review my applications", "submit 1, 3"), or for the daily job run.
+description: Find jobs, prepare tailored applications (resume PDF, cover letter, answers), fill them in the browser without waiting on any one job, and submit each only after the user approves it (or, if the user turned that on in profile.md, submit non-stretch jobs on its own within strict limits). Use when the user asks to find or apply to jobs ("find jobs", "apply to this job"), to review or approve prepared applications ("review my applications", "submit 1, 3"), or for the daily job run.
 ---
 
 # Apply to jobs
@@ -26,7 +26,7 @@ In DATA:
 - `trackers.csv` (only when profile.md turns trackers on): how each logged job is mirrored outside, with columns `url,jobtoast_id,jobtoast_status,rolecatcher_stage`. See "Tracking".
 - `jobs/<YYYY-MM-DD> <Company> - <Title>/`: one folder per job. Use only letters, digits, spaces, dots and hyphens in folder names.
 
-Scripts in `${CLAUDE_SKILL_DIR}/scripts/`: `coverage.ps1` / `coverage.sh` (search coverage), `trackers_check.ps1` / `trackers_check.sh` (tracker sync), `keep_going.ps1` / `keep_going.sh` (the opt-in keep-going check, see "Keep going"), `rolecatcher.js` (RoleCatcher board helper), and `test/run-tests.ps1` / `test/run-tests.sh` (their self-checks).
+Scripts in `${CLAUDE_SKILL_DIR}/scripts/`: `coverage.ps1` / `coverage.sh` (search coverage), `dupes.ps1` / `dupes.sh` (duplicate check, see "Duplicate check"), `trackers_check.ps1` / `trackers_check.sh` (tracker sync), `keep_going.ps1` / `keep_going.sh` (the opt-in keep-going check, see "Keep going"), `rolecatcher.js` (RoleCatcher board helper), and `test/run-tests.ps1` / `test/run-tests.sh` (their self-checks).
 
 Facts on an application come only from `profile.md`, `extra.md` and `base/resume.html`. Never invent skills, numbers, titles or employers, and never claim anything listed under "Apply for, but never claim" in `profile.md`. A skill under "Learned but not used at work" is never claimed as experience; if a form or chat asks about it, say "learned, no production experience".
 
@@ -60,6 +60,28 @@ When a company has an apply or stretch job, open that company's careers page and
 
 **Priority:** work in the order profile.md's "Priority" line gives. Build, fill and submit the higher-priority jobs first, and list them first in review.
 
+## Duplicate check
+Job boards repost the same job under new links and reworded titles. A real run applied to one role twice and listed jobs the user had already applied to. Check every job with the duplicate script:
+- Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_SKILL_DIR}/scripts/dupes.ps1" -DataDir "<DATA>" -Company '<company>' -Title '<title>' -Url '<url>'`
+- Mac: `sh "${CLAUDE_SKILL_DIR}/scripts/dupes.sh" "<DATA>" '<company>' '<title>' '<url>'`
+
+These values come from web pages, so always put them in single quotes, and replace any single quote inside a value with a space first. The script prints:
+- `DUPLICATE`: the same job, already submitted, ready or needing the user.
+- `EARLIER`: the same job, once skipped or failed, with its old reason.
+- `SAME COMPANY`: other openings at that company. These are information only: judge each opening on its own. A real run once skipped whole companies and missed new roles.
+
+It exits with 1 on a duplicate. Add `-SubmittedOnly` (Windows) or `--submitted-only` (Mac, as a fifth value) right before submitting; then only submitted rows count, so the job's own `ready` row doesn't block it.
+
+## Submitting on its own (optional, set in profile.md)
+profile.md's `- Submit on its own:` line under "## Submitting" is `off` unless the user turned it on. While it's off, nothing is submitted without the user's yes for that job. While it's `on`, submit a job without asking, in any run or session, only when **all** of these hold:
+1. **Verdict is apply, not stretch.** No note says the user must decide, and any pay the posting states reaches profile.md's "Minimum salary" (or the current salary, if that line is blank).
+2. **Not a duplicate.** The duplicate check with the submitted-only flag prints no `DUPLICATE`. The site shows no "Applied" mark for the job. If a mail connector is available, one search of the user's mail for the company over the last 12 months finds no earlier application or interview.
+3. **Every question is answered from the files.** Each field the form or apply chat asks comes from `profile.md`, `extra.md` or the job's `answers.md`, with nothing guessed. One question the files can't answer makes the job a hand-off.
+4. **Right resume.** The attached or preselected file is the one the job's folder says to use.
+5. **Nothing needs the user.** No sign-in, new account, password, code, CAPTCHA, date of birth, consent or declaration box, terms to accept, or payment.
+
+Then submit, verify it as "Verify before logging `submitted`" (under Review) says, log `submitted` with "auto-submitted" in the notes, and mirror it to the enabled trackers. If you can't verify it, log `needs-you` with what you saw, never `submitted`. List every auto-submitted job in the end summary with its link and the proof. Every other job waits in review for the user's yes. If the user says to stop submitting on its own, set the line to `off`.
+
 ## How the work flows: one stuck job never stops the rest
 The user works in the browser alongside you, so keep every job moving.
 - **Never end your turn to ask about one job while another job can still move.** Collect questions and hand-offs. End the turn only when every job is parked, handed to the user, or skipped, then show them all at once.
@@ -86,7 +108,13 @@ The browser extension tracks its tab group through the group's **first** tab. Cl
    - Carry on where you were.
 
 ## Answering screening questions
-Forms and apply chats ask things like years per skill, days in office, domain years and salary. Answer only from the files: profile.md has years per skill and how to write them, the salary rules, AI tools and other facts. Never round up or guess. Some sites save each answer the moment you send it and reuse it on any retry, so a wrong answer can't be fixed later. If you're not sure, hand the question off before answering it.
+Forms and apply chats ask things like years per skill, days in office, domain years and salary. Answer only from the files: profile.md has years per skill and how to write them, the salary rules, AI tools and other facts. Never round up or guess. Some sites save each answer the moment you send it and reuse it on any retry, so a wrong answer can't be fixed later. If you're not sure, hand the question off before answering it. Relevant experience must never exceed total experience on the same form.
+
+**Save what the user tells you, in the same turn.** When the user answers a form question, corrects an answer, or gives a new rule in chat, write it into `profile.md` with the date:
+- answers go under "Standard answers";
+- "don't apply where…" rules go under "Deal-breakers".
+
+That way the next form doesn't ask them again or guess. Never store passwords, codes, ID or bank numbers, or date of birth.
 
 Salary: use profile.md's rules. For a job in another currency, convert at that day's exchange rate, yearly or monthly as the form asks, and note the rate in `answers.md`.
 
@@ -127,11 +155,11 @@ Started by pasted links, "find jobs", or the daily run.
 - **Keep going.** An unattended run doesn't stop between sites to report or ask. A site that throttles or blocks (a "Just a moment..." check, a sign-in wall) gets its `blocked:` row; move on and retry it once at the end of the run. Progress is one line in chat between tool calls, never a closing report, and never "say continue": the user may answer nothing for hours. If you truly must stop early, everything kept is already in `candidates.csv`, so the next run starts with it. If the user turned the keep-going check on, it refuses to end a daily run while searches, leftovers or tracker gaps remain. When it does, carry on with what it lists, and never log rows you didn't do to get past it. A plain "stop" or "pause" from the user always ends the run.
 
 1. **Search** (when no links were given). Runs also tend to cut searches short: one search per site, a glance at the first few cards, a tab closed with "nothing relevant". So searches are checked mechanically:
-   - **Search every pair.** Over the two rounds, run every query in profile.md "Search queries" on every site in "Job sites", in the browser where the user is signed in. A query written in parentheses instead of after a dash is paused: don't run it (the coverage check ignores it too). Sites marked `feed` are personal lists: read the whole list once, logged as query `feed`.
+   - **Search every pair.** Over the two rounds, run every query in profile.md "Search queries" on every site in "Job sites", in the browser where the user is signed in. A query written in parentheses instead of after a dash is paused: don't run it (the coverage check ignores it too). Sites marked `feed` are personal lists: read the whole list once, logged as query `feed`. Sites marked `(weekly)` are searched on Mondays only, with the site's "last 7 days" filter where it has one. Sites marked `(paused…)` aren't searched at all. The coverage check expects exactly this.
    - **Save every keeper at once.** As you read results, append each posting whose title could fit to `candidates.csv` (`date,site,company,title,url,notes`) before opening it. A job you saw is then never lost to a cut-short run.
    - **Read the results.** Use the site's own filters where it has them: last 24 hours or newest first, the user's locations, their experience level. Sort by newest or relevance, and read at most 5 pages per search (relevance fades by page 5, and full reads took hours). Stop earlier when the results run out, are older than 24 hours, or a page is mostly unrelated roles; note why in `notes`. Pull each page's whole list with `get_page_text` or `read_page`, not just the cards on screen. Open every posting whose title could fit, and judge it on the posting, never on the card.
    - **Log every search before the next one.** Add a row to `searches/<YYYY-MM-DD>.csv` (header `site,query,url,pages_read,results_seen,kept,notes`; the site is its name from profile.md): the exact results URL, the pages and results you actually read, and how many you kept. If a site can't be searched, write a row with `results_seen` empty and notes starting `blocked:`, followed by the page's own words in quotes, e.g. `blocked: "Sign in to view more jobs"`. "Nothing relevant", "no results" or closing a tab without those numbers doesn't count.
-   - Skip a job when `applications.csv` already has a row with the same company and title whose status is not `skipped` or `failed`, or when the company is on the skip list.
+   - Before judging a kept job, run the duplicate check (see "Duplicate check"). Skip it on a `DUPLICATE`, noting the earlier row's date and status. Re-judge an `EARLIER` match using its old reason. Also skip companies on the skip list. On sites that mark jobs already applied to, check that mark before logging `ready`. If it's there, log `submitted` with the date the site shows.
 2. **Judge** each kept job on its posting (see "Judging a job"). Log each skip with its reason.
 3. **Build its package** before touching its form. profile.md's "Resume per job" line decides what goes in; blank means `tailored`.
    - `tailored`: the job's folder gets all three things below.
@@ -144,11 +172,11 @@ Started by pasted links, "find jobs", or the daily run.
 4. **Open each application in its own tab and fill it:**
    - Buttons that only take you to the company's own form ("Apply on company site", "Apply on company website") are fine to click. Some job boards then count it as applied with the profile resume; note that in the row.
    - Attach the resume from the job's folder **first** and let the form re-render. Resume parsers overwrite fields: wrong job titles, merged education, cleared emails and links. Then fill every field from `answers.md`.
-   - Go through every Next or Continue page to the last page without stopping to ask. Re-read the whole form, fix anything that changed, and park on the last page with the tab open.
-   - **Never click a button that sends the application:** the final Submit, Apply, Easy Apply or quick apply, Send, Finish, Done. If you're unsure whether a button sends, don't click it; hand it off.
-   - Profile sites (job boards whose Apply uses the resume saved on the user's profile there, and one-click "fast apply" lists) have no form to fill. The package is enough; write `profile-site` in the notes.
+   - Go through every Next or Continue page to the last page without stopping to ask. Re-read the whole form and fix anything that changed.
+   - **The button that sends the application** (the final Submit, Apply, Easy Apply or quick apply, Send, Finish, Done) is clicked only when "Submitting on its own" is on and allows this job. Otherwise park on the last page with the tab open. If you're unsure whether a button sends, treat it as one that does.
+   - Profile sites (job boards whose Apply uses the resume saved on the user's profile there, and one-click "fast apply" lists) have no form to fill; write `profile-site` in the notes. When "Submitting on its own" allows the job, apply now, as "Profile site" under Review says. Otherwise the package is enough.
    - Never type passwords or create accounts. Those are hand-offs.
-5. **Log** each row as `ready` (parked, or a profile site) or `needs-you` (with the hand-off), then mirror it to the enabled trackers (see "Tracking").
+5. **Log** each row as `submitted` (submitted on its own and verified), `ready` (parked, or a profile site waiting for a yes) or `needs-you` (with the hand-off), then mirror it to the enabled trackers (see "Tracking").
 6. **Finish**, once both rounds have gone through every site:
    - **Coverage gate:** run the coverage check:
      - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_SKILL_DIR}/scripts/coverage.ps1" -DataDir "<DATA>"`
@@ -158,14 +186,15 @@ Started by pasted links, "find jobs", or the daily run.
    - **Tracker gate** (only if trackers are on): run the tracker check until it prints `in sync` (see "Tracking").
    - Send a PushNotification with the counts. Then show:
      - a per-site table from the search log: searches run, pages read, results seen, jobs kept, and blocked reasons in the page's own words;
+     - every job submitted on its own, with its link and the proof;
      - the review list (below), with stretch jobs in their own section;
      - every open hand-off and question, in one numbered list.
 
 ## Review
 Started by "review my applications", or by the user replying in the run's session.
-List every `ready` and `needs-you` row, numbered, with: title, company, site, link, tab, which resume it uses (its path, and what changed if tailored), the cover letter if there is one, free-text answers, open questions and ⚠ page instructions. Stretch jobs go in their own section.
+List every `ready` and `needs-you` row, numbered, with: title, company, site, link, tab, which resume it uses (its path, and what changed if tailored), the cover letter if there is one, free-text answers, open questions and ⚠ page instructions. Stretch jobs go in their own section. Besides the gap, each stretch row states, from the posting, the three things users usually decide on: **years asked**, **main skill or language** (the backend language, for tech jobs), and **location with on-site days**. Without them, users end up asking for each description.
 
-The user answers questions, asks for edits (rebuild that job's package and refill its form), or approves by number: "submit 1, 3", or "submit all listed" for exactly the jobs just shown. Submit only jobs approved this way, and work through them without stopping. Anything that blocks becomes a hand-off line, and you move on:
+The user answers questions, asks for edits (rebuild that job's package and refill its form), or approves by number: "submit 1, 3", or "submit all listed" for exactly the jobs just shown. Submit only jobs approved this way or allowed by "Submitting on its own", and work through them without stopping. Anything that blocks becomes a hand-off line, and you move on:
 - **Parked tab still on its filled last page:** check the fields match `answers.md`, click submit, then verify (below) and log `submitted`.
 - **Tab expired, closed or out of reach:** open the link again and fill it from `answers.md`. If the form now asks anything that isn't in `answers.md`, hand it off and don't submit. Otherwise submit, verify and log `submitted`.
 - **Profile site:** if the job has a tailored PDF, add the site to `restore.txt` and upload it as the profile resume; with the base resume, skip that swap. Then untick any "Follow <Company>" box (often ticked by default), apply, answer its screening questions (see above), then verify and log `submitted`. A profile holds only one resume, so do a site's profile jobs one at a time. While one waits on the user, leave its resume on the profile, carry on with other sites, and do that site's next job after "done".
@@ -204,7 +233,7 @@ For each site in `restore.txt`, upload `base/original-resume.pdf` back as the pr
 - **Untested sites:** sites marked untested in the presets haven't been tried in a real run yet. Note in the summary what worked on each.
 
 ## Rules
-- Nothing is submitted without the user's yes for that job.
+- Nothing is submitted without the user's yes for that job, except under "Submitting on its own" when the user turned it on and every limit holds.
 - Report only what you saw. Every "no jobs", "blocked", "closed" or "doesn't fit" needs its evidence: the count you read, the page's own words, or the posting's requirement you quote.
 - Leave these to the user: sign-ins, passwords, creating accounts, CAPTCHAs, codes, ID or bank numbers, consent boxes, anything that costs money.
 - Work at a human pace. LinkedIn and some other job sites forbid automation tools in their terms, so account limits are possible.

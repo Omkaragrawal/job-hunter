@@ -5,8 +5,8 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $cov = Join-Path (Split-Path -Parent $here) 'coverage.ps1'
 $data = Join-Path $here 'data'
 $script:failed = $false
-function Check($day, $wantExit, $want) {
-  $out = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $cov -DataDir $data -Day $day)
+function Check($day, $wantExit, $want, $dir = $data) {
+  $out = @(& powershell -NoProfile -ExecutionPolicy Bypass -File $cov -DataDir $dir -Day $day)
   $code = $LASTEXITCODE
   $got = (@($out | Where-Object { $_ -like '  *' } | ForEach-Object { $_.Trim() }) -join ';')
   if ($code -ne $wantExit -or $got -ne $want) { "FAIL $day (exit $code): $($out -join ' / ')"; $script:failed = $true }
@@ -14,6 +14,13 @@ function Check($day, $wantExit, $want) {
 Check '2026-01-01' 1 'naukri | Node.js;naukri | Python backend;jobleads | feed;weekday | feed'
 Check '2026-01-02' 1 'naukri | Python backend;jobleads | feed;weekday | feed'
 Check '2026-01-03' 0 ''
+# Weekly sites count on Mondays only, paused sites never (test\weekly; Mondays in two months and a leap year).
+$wk = Join-Path $here 'weekly'
+Check '2026-01-05' 1 'naukri | Node.js;workopia | Node.js' $wk
+Check '2026-01-06' 1 'naukri | Node.js' $wk
+Check '2026-03-02' 1 'naukri | Node.js;workopia | Node.js' $wk
+Check '2028-02-28' 1 'naukri | Node.js;workopia | Node.js' $wk
+Check '2024-02-29' 1 'naukri | Node.js' $wk
 
 # trackers_check.ps1: four small data folders under test\trackers.
 $tc = Join-Path (Split-Path -Parent $here) 'trackers_check.ps1'
@@ -78,5 +85,37 @@ CheckK 'progress resets the stall' (Run @((User $mark))) '2 leftover candidates'
 Remove-Item "$tmp\profile.md"
 CheckK 'broken check lets go' (Run @((User $mark))) 'was allowed to stop'
 Remove-Item -Recurse -Force $tmp
+
+# dupes.ps1: one applications.csv under test\dupes; the cases are real misses, renamed. Same cases as run-tests.sh.
+$dp = Join-Path (Split-Path -Parent $here) 'dupes.ps1'
+function CheckD($company, $title, $url, $wantExit, $want, [switch]$Sub) {
+  $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $dp, '-DataDir', (Join-Path $here 'dupes'), '-Company', $company, '-Title', $title, '-Url', $url)
+  if ($Sub) { $a += '-SubmittedOnly' }
+  $out = @(& powershell @a)
+  $code = $LASTEXITCODE
+  $got = (@($out | Where-Object { $_ -match '^(DUPLICATE|EARLIER|SAME COMPANY):' } | ForEach-Object { ($_ -split ':')[0] }) -join ';')
+  if ($code -ne $wantExit -or $got -ne $want) { "FAIL dupes $company / $title (exit $code): $($out -join ' / ')"; $script:failed = $true }
+}
+# Re-listed under a new link and a reworded title (the real run applied twice).
+CheckD 'Acme Softwares' 'Senior Backend and Integrations Engineer (Mumbai, 3-6 yrs)' 'https://jobs.example.com/listing-ab04521-senior-backend-020226' 1 'DUPLICATE;SAME COMPANY'
+CheckD 'Acme Software Services' 'Sr Backend and Integrations Engineer' 'https://jobs.example.com/listing-030126' 1 'DUPLICATE;SAME COMPANY'
+# Reposts with reworded titles and new links.
+CheckD 'Globex' 'Full Stack React Node Developer (Bengaluru hybrid, 5-10 yrs)' 'https://jobs.example.com/listing-new-0401' 1 'DUPLICATE'
+CheckD 'Hooli' 'Software Engineer (Bengaluru hybrid)' 'https://board.example.com/job/software-engineer-hooli-bbb' 1 'DUPLICATE'
+# The same URL apart from tracking keys is the same posting.
+CheckD 'Vandelay Tracking' 'Backend Developer' 'https://jobs.example.com/listing-x-1?src=b' 1 'DUPLICATE'
+# Another level or another role at the same company is not a duplicate; earlier skips show with their reason.
+CheckD 'Initech' 'Backend Engineer (2-4 yrs)' 'https://social.example.com/jobs/view/5550002222/' 0 'SAME COMPANY'
+CheckD 'Acme Software Services' 'Senior Full Stack Developer' 'https://x.example/acme-new' 0 'SAME COMPANY;SAME COMPANY'
+CheckD 'Umbrella' 'Senior Backend Engineer' 'https://x.example/umbrella-2' 0 'EARLIER'
+# "Confidential" matches only by URL; a similar-looking name, another job id in the query, or a shared search link is no match.
+CheckD 'Confidential' 'Node.js Developer' 'https://x.example/conf2' 0 ''
+CheckD 'Globetrotters' 'Full Stack React Node Developer' 'https://x.example/b' 0 ''
+CheckD 'Sardine' 'Software Engineer - Backend' 'https://board2.example.com/viewjob?jk=aaaa1111' 0 ''
+CheckD 'Wayne Enterprises' 'SDE 3 (Backend)' 'https://search.example.com/srp/results?query=Node.js' 0 ''
+# Right before submitting, the job's own ready row doesn't block it, but an applied twin does.
+CheckD 'Vandelay Tracking Support' 'Senior Backend Developer' 'https://jobs.example.com/listing-x-1' 0 'SAME COMPANY' -Sub
+CheckD 'Hooli' 'Software Engineer' 'https://x.example/hooli-3' 1 'DUPLICATE' -Sub
+
 if ($script:failed) { exit 1 }
 'ok'

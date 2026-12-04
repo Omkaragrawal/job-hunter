@@ -2,7 +2,8 @@
 # job-hunter search coverage gate for Mac (and Linux / Git Bash). coverage.ps1 has the same rules for Windows.
 # Usage: sh coverage.sh <data folder> [YYYY-MM-DD]
 # Checks searches/<day>.csv against every site in profile.md "## Job sites" x every query in
-# "## Search queries" (sites marked "(feed" or "; feed" need one row with query "feed").
+# "## Search queries" (sites marked "(feed" or "; feed" need one row with query "feed"; sites marked
+# "(weekly)" are required on Mondays only; sites marked "(paused" are never required).
 # A row counts when it has a results URL, pages_read >= 1 and a numeric results_seen,
 # or when notes start with "blocked:" and quote the page's own words.
 # Prints "complete" (exit 0) or the missing "site | query" pairs (exit 1).
@@ -14,8 +15,15 @@ logname="$data/searches/$day.csv"
 log="$logname"
 [ -f "$log" ] || log=/dev/null
 
-awk -v logname="$logname" '
+awk -v logname="$logname" -v day="$day" '
 function trim(s) { sub(/^[ \t]+/, "", s); sub(/[ \t]+$/, "", s); return s }
+function weekday(d,    p, t, y, m) {   # 0 = Sunday, 1 = Monday ... (Sakamoto), from YYYY-MM-DD
+  split(d, p, "-"); y = p[1] + 0; m = p[2] + 0
+  split("0 3 2 5 0 3 5 1 4 6 2 4", t, " ")
+  if (m < 3) y--
+  return (y + int(y / 4) - int(y / 100) + int(y / 400) + t[m] + p[3]) % 7
+}
+BEGIN { monday = (weekday(day) == 1) }
 function csvsplit(line, f,    n, i, c, field, q) {   # one CSV line -> f[1..n]; handles "" escapes
   n = 1; field = ""; q = 0
   for (i = 1; i <= length(line); i++) {
@@ -42,6 +50,7 @@ file == 1 {
   item = trim(substr($0, 3))
   if (sec == "## Job sites") {
     if (item !~ /http/ || tolower(item) ~ /^your other sites/) next
+    if (index(tolower(item), "(paused") || (index(tolower(item), "(weekly)") && !monday)) next
     name = tolower(item); sub(/[ :].*/, "", name)
     if (!(name in feed)) { nsites++; site[nsites] = name }
     feed[name] = (index(item, "(feed") || index(item, "; feed")) ? 1 : 0

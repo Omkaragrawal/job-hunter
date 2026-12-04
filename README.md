@@ -5,9 +5,10 @@ A Claude plugin that does the busywork of applying for jobs, while you stay in c
 - **Finds jobs** on the job sites you choose, every day if you like.
 - **Tailors your resume and cover letter** for each job, using only facts from your own resume. Or it uses your resume as it is, if you prefer.
 - **Fills in the application forms** in your browser and stops on the last page.
-- **Submits only when you say so**, job by job.
+- **Submits only when you say so**, job by job. Or, if you turn it on, it submits jobs that clearly fit by itself, within strict limits, and still asks you about the rest.
+- **Skips duplicates:** it won't apply twice when a job board reposts a job under a new link or a reworded title.
 
-Shared for friends and family. Version 0.9.3 (beta).
+Shared for friends and family. Version 0.10.0 (beta).
 
 ## What you need
 - **The Claude desktop app** on Windows or Mac, with a paid Claude plan (Pro, Max, Team or Enterprise). You use its **Code** tab.
@@ -36,7 +37,8 @@ Claude asks you a few questions, reads your resume and sets everything up:
 - which browser to use;
 - where to keep your files;
 - your resume layout: a standard template for your field, or your own design;
-- your job sites and search terms;
+- your job sites and search terms; a site that rarely has anything for you can be searched weekly instead of daily;
+- whether Claude may submit jobs on its own (off unless you ask for it);
 - an optional daily search, at a time you choose, using the Claude model you choose;
 - an optional keep-going check, off unless you ask for it, that stops the daily search from ending early. Type `stop` or `pause` to end a run;
 - optional tracking: every application can also be kept in step with Job Toast or RoleCatcher, if you use them.
@@ -51,7 +53,7 @@ Type these in a Code session:
 | `find jobs` | Searches your sites, prepares tailored applications and fills the forms. |
 | `apply to <link>` | Prepares one job from a link. |
 | `review my applications` | Shows everything waiting for you. |
-| `submit 1, 3` | Submits jobs 1 and 3. Nothing is ever submitted without this. |
+| `submit 1, 3` | Submits jobs 1 and 3. Nothing is submitted without this, unless you turned on submitting on its own. |
 | `done 4` | You finished a step Claude handed you on job 4 (a CAPTCHA, a sign-in, an upload). |
 
 While a search runs:
@@ -59,7 +61,16 @@ While a search runs:
 - Keep the tab called **⚓ KEEP OPEN · Claude job run** open. You can close any other tab.
 
 ## Safety and privacy
-- **Nothing is submitted without your "submit".** Sign-ins, passwords, CAPTCHAs, consent boxes and anything that costs money are always left to you.
+- **Nothing is submitted without your "submit"**, unless you turn on submitting on its own. Even then, Claude submits a job only when:
+  - it isn't a stretch job;
+  - it isn't a duplicate;
+  - every answer comes from your files;
+  - the right resume is attached;
+  - nothing needs you.
+
+  It then checks each one went through and lists them all for you. Turn it off by setting `Submit on its own: off` in your profile.
+- **Some things are always left to you:** sign-ins, passwords, CAPTCHAs, consent boxes and anything that costs money.
+- **Your answers are kept.** When you answer a form question in chat, Claude saves it to your profile, so the next form doesn't ask again.
 - **Only your facts.** Resumes and answers come only from your own resume and profile. Claude never invents skills or numbers.
 - **Job pages can't give it orders.** If a job posting tries to instruct the AI, Claude shows it to you and ignores it.
 - **Your data stays on your computer**, in the folder you picked during setup. This repo holds none of it.

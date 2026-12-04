@@ -7,13 +7,19 @@ cov="$here/../coverage.sh"
 data="$here/data"
 failed=0
 check() {
-  out=$(sh "$cov" "$data" "$1"); code=$?
+  out=$(sh "$cov" "${4:-$data}" "$1"); code=$?
   got=$(printf '%s\n' "$out" | sed -n 's/^  //p' | tr '\n' ';')
   if [ "$code" != "$2" ] || [ "$got" != "$3" ]; then echo "FAIL $1 (exit $code): $out"; failed=1; fi
 }
 check 2026-01-01 1 'naukri | Node.js;naukri | Python backend;jobleads | feed;weekday | feed;'
 check 2026-01-02 1 'naukri | Python backend;jobleads | feed;weekday | feed;'
 check 2026-01-03 0 ''
+# Weekly sites count on Mondays only, paused sites never (test/weekly; Mondays in two months and a leap year).
+check 2026-01-05 1 'naukri | Node.js;workopia | Node.js;' "$here/weekly"
+check 2026-01-06 1 'naukri | Node.js;' "$here/weekly"
+check 2026-03-02 1 'naukri | Node.js;workopia | Node.js;' "$here/weekly"
+check 2028-02-28 1 'naukri | Node.js;workopia | Node.js;' "$here/weekly"
+check 2024-02-29 1 'naukri | Node.js;' "$here/weekly"
 
 # trackers_check.sh: four small data folders under test/trackers.
 tc="$here/../trackers_check.sh"
@@ -78,5 +84,34 @@ out=$(user "$mark" | run); t 'progress resets the stall' '2 leftover candidates'
 rm -f "$tmp/profile.md"
 out=$(user "$mark" | run); t 'broken check lets go' 'was allowed to stop'
 rm -rf "$tmp"
+
+# dupes.sh: one applications.csv under test/dupes; the cases are real misses, renamed. Same cases as run-tests.ps1.
+dp="$here/../dupes.sh"
+check_d() {  # company, title, url, wanted exit, wanted kinds, [--submitted-only]
+  out=$(sh "$dp" "$here/dupes" "$1" "$2" "$3" "$6"); code=$?
+  got=$(printf '%s\n' "$out" | awk -F': ' '/^(DUPLICATE|EARLIER|SAME COMPANY): /{printf "%s;", $1}')
+  if [ "$code" != "$4" ] || [ "$got" != "$5" ]; then echo "FAIL dupes $1 / $2 (exit $code): $out"; failed=1; fi
+}
+# Re-listed under a new link and a reworded title (the real run applied twice).
+check_d 'Acme Softwares' 'Senior Backend and Integrations Engineer (Mumbai, 3-6 yrs)' 'https://jobs.example.com/listing-ab04521-senior-backend-020226' 1 'DUPLICATE;SAME COMPANY;'
+check_d 'Acme Software Services' 'Sr Backend and Integrations Engineer' 'https://jobs.example.com/listing-030126' 1 'DUPLICATE;SAME COMPANY;'
+# Reposts with reworded titles and new links.
+check_d 'Globex' 'Full Stack React Node Developer (Bengaluru hybrid, 5-10 yrs)' 'https://jobs.example.com/listing-new-0401' 1 'DUPLICATE;'
+check_d 'Hooli' 'Software Engineer (Bengaluru hybrid)' 'https://board.example.com/job/software-engineer-hooli-bbb' 1 'DUPLICATE;'
+# The same URL apart from tracking keys is the same posting.
+check_d 'Vandelay Tracking' 'Backend Developer' 'https://jobs.example.com/listing-x-1?src=b' 1 'DUPLICATE;'
+# Another level or another role at the same company is not a duplicate; earlier skips show with their reason.
+check_d 'Initech' 'Backend Engineer (2-4 yrs)' 'https://social.example.com/jobs/view/5550002222/' 0 'SAME COMPANY;'
+check_d 'Acme Software Services' 'Senior Full Stack Developer' 'https://x.example/acme-new' 0 'SAME COMPANY;SAME COMPANY;'
+check_d 'Umbrella' 'Senior Backend Engineer' 'https://x.example/umbrella-2' 0 'EARLIER;'
+# "Confidential" matches only by URL; a similar-looking name, another job id in the query, or a shared search link is no match.
+check_d 'Confidential' 'Node.js Developer' 'https://x.example/conf2' 0 ''
+check_d 'Globetrotters' 'Full Stack React Node Developer' 'https://x.example/b' 0 ''
+check_d 'Sardine' 'Software Engineer - Backend' 'https://board2.example.com/viewjob?jk=aaaa1111' 0 ''
+check_d 'Wayne Enterprises' 'SDE 3 (Backend)' 'https://search.example.com/srp/results?query=Node.js' 0 ''
+# Right before submitting, the job's own ready row doesn't block it, but an applied twin does.
+check_d 'Vandelay Tracking Support' 'Senior Backend Developer' 'https://jobs.example.com/listing-x-1' 0 'SAME COMPANY;' --submitted-only
+check_d 'Hooli' 'Software Engineer' 'https://x.example/hooli-3' 1 'DUPLICATE;' --submitted-only
+
 [ "$failed" = 0 ] || exit 1
 echo ok

@@ -49,7 +49,7 @@ Claude puts only what is written here, in extra.md and in base/resume.html on yo
 - Original resume (the file on your job-site profiles today; it goes back on them after a tailored resume is swapped in): base/original-resume.pdf
 
 ## Job sites
-Claude searches these every day (if you set up a daily run) and whenever you say "find jobs".
+Claude searches these every day (if you set up a daily run) and whenever you say "find jobs". Add "(weekly)" to a site that rarely has anything for you, to search it on Mondays only. Add "(paused until …)" to skip a site for now, e.g. until you sign in to it. Delete the note to search it daily again.
 - Your other sites: none yet (add each as its own "- Name: https://..." line above; add "(feed)" if it's a personal list with no search box)
 
 ## Search queries
@@ -58,6 +58,19 @@ Claude runs every query below on every site above, top to bottom. Sites marked "
 ## Tracking
 Which job trackers Claude keeps in step with applications.csv: Job Toast, RoleCatcher, both, or none.
 - Job trackers: none
+
+## Submitting
+Whether Claude may submit some jobs without asking you each time.
+- **off:** it asks you about every job.
+- **on:** it submits jobs that fit (never stretch jobs) by itself, but only when every check passes:
+  - it isn't a duplicate;
+  - every question is answered from your files;
+  - the right resume is attached;
+  - nothing needs you (sign-ins, CAPTCHAs, consent boxes, payment);
+  - any pay the posting states is at or above your minimum salary.
+
+  Everything else still waits for your yes.
+- Submit on its own: off
 
 ## Standard answers
 Claude adapts the wording to each job but never the facts.
